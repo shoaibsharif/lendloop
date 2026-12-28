@@ -4,9 +4,18 @@ Borrow what you need. Lend what you don’t.
 
 LendLoop is a neighborhood tool library. Browse available tools, request a date range, and follow a loan through approval and return. n8n delivers notifications and overdue reminders to the in-app inbox. No email account or messaging service is required.
 
-[Run the demo](#run-the-local-demo) · [Use Clerk](#run-with-clerk) · [Architecture](#architecture) · [Workflows](#connect-n8n) · [Security](#security-and-data-minimization) · [Tests](#verify) · [Production](#before-production)
+**[Watch the 60-second walkthrough](docs/lendloop-walkthrough.mp4)** · [Download the MP4](docs/lendloop-walkthrough.mp4?raw=true) · [See the n8n screenshots](#n8n-workflows-in-action)
 
-![LendLoop’s public catalog with category filters and illustrated tools](docs/catalog.png)
+<a href="docs/lendloop-walkthrough.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/catalog.png">
+    <img src="docs/lendloop-preview.webp" alt="LendLoop demo showing a borrow request and the two n8n workflows. Open the full walkthrough." width="832">
+  </picture>
+</a>
+
+The walkthrough uses local demo accounts. See request notifications at **0:22**, overdue reminders at **0:34**, and the admin audit log at **0:54**.
+
+[Run the demo](#run-the-local-demo) · [Use Clerk](#run-with-clerk) · [Architecture](#architecture) · [Workflows](#connect-n8n) · [Security](#security-and-data-minimization) · [Tests](#verify) · [Production](#before-production)
 
 ## Run the local demo
 
@@ -131,6 +140,26 @@ The [Next.js proxy](proxy.ts) generates a new script nonce per document. It allo
 | [Failure handler](workflows/errors.json) | A workflow execution fails | Logs the workflow, execution reference, and failing node. |
 
 The [Compose file](compose.yaml) pins n8n to 2.50.20. The demo generates `.env.n8n` and sets the Convex variables. Compose imports the [workflow exports](workflows) and publishes them on startup. The editor binds to [localhost](http://127.0.0.1:5678). Run `docker compose logs n8n` to inspect startup. Use `docker compose down` to stop it.
+
+### n8n workflows in action
+
+**[Request notifications](workflows/notifications.json)**
+
+In this local run, n8n verified a replayed approval event and sent a signed receipt. Convex returned `duplicate` and kept one inbox entry.
+
+![The n8n webhook, signature check, and inbox delivery nodes completed successfully](docs/n8n-notifications.png)
+
+**[Overdue reminders](workflows/overdue.json)**
+
+The scheduled path found one overdue loan. Running the workflow again on the same UTC day left the borrower with a single reminder. [Try it with the seeded step ladder](#try-a-loan).
+
+![The daily n8n schedule, signed lookup, and reminder delivery completed for one loan. A separate manual trigger feeds the same workflow.](docs/n8n-overdue.png)
+
+**[Failure handler](workflows/errors.json)**
+
+Both workflows route failed executions here. The handler logs the execution reference and failing node so an operator can investigate without logging the request body.
+
+![The n8n error trigger connects to the execution reference logger](docs/n8n-errors.png)
 
 ### Standalone n8n
 
