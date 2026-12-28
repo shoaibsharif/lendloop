@@ -1,0 +1,32 @@
+name: lendloop
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.20
+    ports:
+      - "127.0.0.1:5678:5678"
+    env_file: .env.n8n
+    environment:
+      GENERIC_TIMEZONE: UTC
+      TZ: UTC
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_MAX_AGE: 72
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - workflow_data:/home/node/.n8n
+      - ./workflows:/workflows:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        n8n import:workflow --separate --input=/workflows/
+        n8n publish:workflow --id=LendLoopErrors01
+        n8n publish:workflow --id=LendLoopNotify01
+        n8n publish:workflow --id=LendLoopDaily001
+        exec n8n start
+volumes:
+  workflow_data:

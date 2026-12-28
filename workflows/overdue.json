@@ -1,0 +1,181 @@
+{
+  "id": "LendLoopDaily001",
+  "name": "LendLoop · Overdue reminders",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Every day at 09:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        0
+      ],
+      "id": "LendLoopDaily001-0"
+    },
+    {
+      "name": "Sign overdue lookup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nfunction sign(action, data) {\n  const time = Date.now();\n  const signature = crypto.createHmac('sha256', $env.CALLBACK_SECRET)\n    .update(time + '.' + action + '.' + data).digest('hex');\n  return {json:{time, data, signature}};\n}\nreturn [sign('overdue','list')];"
+      },
+      "position": [
+        270,
+        0
+      ],
+      "id": "LendLoopDaily001-1"
+    },
+    {
+      "name": "Fetch overdue IDs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CONVEX_SITE_URL + '/n8n/overdue' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "position": [
+        540,
+        0
+      ],
+      "id": "LendLoopDaily001-2"
+    },
+    {
+      "name": "Sign one reminder per loan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nfunction sign(action, data) {\n  const time = Date.now();\n  const signature = crypto.createHmac('sha256', $env.CALLBACK_SECRET)\n    .update(time + '.' + action + '.' + data).digest('hex');\n  return {json:{time, data, signature}};\n}\nconst {loans,date} = $input.first().json;\nreturn loans.map(id => sign('remind',date+'/'+id));"
+      },
+      "position": [
+        810,
+        0
+      ],
+      "id": "LendLoopDaily001-3"
+    },
+    {
+      "name": "Remind borrower and record delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CONVEX_SITE_URL + '/n8n/remind' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "position": [
+        1080,
+        0
+      ],
+      "id": "LendLoopDaily001-4"
+    },
+    {
+      "id": "LendLoopDaily001-5",
+      "name": "Run from CLI",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 09:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Sign overdue lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign overdue lookup": {
+      "main": [
+        [
+          {
+            "node": "Fetch overdue IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch overdue IDs": {
+      "main": [
+        [
+          {
+            "node": "Sign one reminder per loan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign one reminder per loan": {
+      "main": [
+        [
+          {
+            "node": "Remind borrower and record delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run from CLI": {
+      "main": [
+        [
+          {
+            "node": "Sign overdue lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "errorWorkflow": "LendLoopErrors01"
+  },
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,94 @@
+{
+  "id": "LendLoopNotify01",
+  "name": "LendLoop · Request notifications",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Request changed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "31aca90c-cd4c-498a-b94b-85ee7d85aa2b",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-request",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "id": "LendLoopNotify01-0"
+    },
+    {
+      "name": "Verify webhook and sign receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nfunction sign(action, data) {\n  const time = Date.now();\n  const signature = crypto.createHmac('sha256', $env.CALLBACK_SECRET)\n    .update(time + '.' + action + '.' + data).digest('hex');\n  return {json:{time, data, signature}};\n}\nconst {time, data, signature} = $input.first().json.body || {};\nif (!Number.isSafeInteger(time) || Math.abs(Date.now()-time)>300000 ||\n    typeof data !== 'string' || !/^[a-z0-9]{10,64}$/.test(data) ||\n    typeof signature !== 'string' || !/^[a-f0-9]{64}$/.test(signature)) throw Error('Invalid envelope');\nconst expected = crypto.createHmac('sha256',$env.NOTIFY_SECRET).update(time + '.request.' + data).digest();\nif (!crypto.timingSafeEqual(expected,Buffer.from(signature,'hex'))) throw Error('Invalid signature');\nreturn [sign('notify',data)];"
+      },
+      "position": [
+        270,
+        0
+      ],
+      "id": "LendLoopNotify01-1"
+    },
+    {
+      "name": "Deliver to recipient inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CONVEX_SITE_URL + '/n8n/notify' }}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "position": [
+        540,
+        0
+      ],
+      "id": "LendLoopNotify01-2"
+    }
+  ],
+  "connections": {
+    "Request changed": {
+      "main": [
+        [
+          {
+            "node": "Verify webhook and sign receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify webhook and sign receipt": {
+      "main": [
+        [
+          {
+            "node": "Deliver to recipient inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "errorWorkflow": "LendLoopErrors01"
+  },
+  "pinData": {},
+  "tags": []
+}

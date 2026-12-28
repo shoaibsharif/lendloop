@@ -1,0 +1,48 @@
+{
+  "name": "lendloop",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "vitest run",
+    "check": "npm run lint && tsc --noEmit",
+    "demo": "node scripts/demo.mjs",
+    "demo:seed": "convex run demo:seed",
+    "test:e2e": "playwright test e2e/headers.spec.ts e2e/backend.spec.ts e2e/lending.spec.ts",
+    "lint": "eslint convex",
+    "test:production": "node scripts/check-production.mjs",
+    "scan": "bash scripts/scan-secrets.sh --history",
+    "test:clerk": "playwright test e2e/clerk.spec.ts"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "7.15.3",
+    "@clerk/shared": "4.55.0",
+    "@convex-dev/rate-limiter": "0.5.0",
+    "@fontsource-variable/dm-sans": "6.0.1",
+    "@fontsource-variable/manrope": "6.0.0",
+    "convex": "1.52.0",
+    "convex-helpers": "0.1.140",
+    "jose": "6.3.1",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@clerk/backend": "3.41.0",
+    "@clerk/testing": "2.3.22",
+    "@edge-runtime/vm": "5.0.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@typescript-eslint/parser": "8.78.0",
+    "convex-test": "0.0.76",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

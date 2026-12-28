@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.env*
+!.env.example
+!.env.n8n.example
+.convex/
+.local/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.DS_Store
+*.log
+.clerk/
+
+# Next.js updates these route declarations when it starts.
+next-env.d.ts
